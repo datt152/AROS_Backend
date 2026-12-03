@@ -345,8 +345,7 @@ public class ExamTemplateServiceImpl implements ExamTemplateService {
             // Luôn DRAFT: GV sinh mã đề rồi mới mở thi (giống flow tạo đề thường).
             ExamStatus status = onlineSettings.getStatus();
             if (status != ExamStatus.DRAFT
-                    && status != ExamStatus.CLOSED
-                    && status != ExamStatus.COMPLETED) {
+                    && status != ExamStatus.CLOSED) {
                 throw new RuntimeException(
                         "Đề tạo từ template phải ở trạng thái nháp. Hãy sinh mã đề để mở thi!");
             }

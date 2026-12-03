@@ -31,7 +31,7 @@ public class OmrExamValidator {
                 throw new RuntimeException("Đề OMR không hỗ trợ câu nhiều đáp án (ID: " + q.getId() + ")");
             }
             if (q.getOptions() == null || q.getOptions().size() != CHOICES_PER_QUESTION) {
-                throw new RuntimeException("Câu ID " + q.getId() + " phải có đúng 4 đáp án (A-D)!");
+                throw new RuntimeException("Câu hỏi " + q.getId() + " phải có đúng 4 đáp án ");
             }
         }
     }

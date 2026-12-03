@@ -1,8 +1,8 @@
 package vn.edu.aros.aroscore.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 import vn.edu.aros.aroscore.entity.enums.Difficulty;
 import vn.edu.aros.aroscore.entity.enums.QuestionType;
@@ -24,7 +24,8 @@ public class QuestionRequest {
 
     private String explanation;
 
-    @NotEmpty(message = "Phải có ít nhất 1 đáp án")
+    @NotNull(message = "Có ít nhất 2 đáp án")
+    @Size(min = 2, message = "Có ít nhất 2 đáp án")
     private List<AnswerOptionRequest> options;
 
     @NotNull(message = "Loại câu hỏi không được để trống")

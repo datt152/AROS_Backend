@@ -8,21 +8,6 @@ import vn.edu.aros.aroscore.entity.enums.ExamStatus;
 import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.Set;
-
-/**
- * Máy trạng thái đề ONLINE theo lịch.
- *
- * <pre>
- * DRAFT ──GV mở──► UPCOMING ──startAt──► ONGOING ──endAt / GV đóng──► CLOSED
- *                      │                     │
- *                      └──── GV hủy ─────────┴──► CLOSED
- * ONGOING / CLOSED ──GV kết thúc──► COMPLETED
- * </pre>
- *
- * Auto chỉ áp cho {@code UPCOMING}/{@code ONGOING}:
- * hết {@code endAt} → {@code CLOSED}; trước {@code startAt} → {@code UPCOMING}; còn lại → {@code ONGOING}.
- * {@code DRAFT}/{@code CLOSED}/{@code COMPLETED} không tự đổi theo lịch (CLOSED không tự mở lại).
- */
 public final class ExamStatusLifecycle {
 
     private static final Set<ExamStatus> AUTO_MANAGED = EnumSet.of(ExamStatus.UPCOMING, ExamStatus.ONGOING);
@@ -43,21 +28,14 @@ public final class ExamStatusLifecycle {
     }
 
     public static ExamStatus effectiveStatus(
-            ExamStatus stored, LocalDateTime startAt, LocalDateTime endAt, LocalDateTime now) {
-        if (stored == null) {
-            return ExamStatus.DRAFT;
-        }
-        if (!AUTO_MANAGED.contains(stored)) {
-            return stored;
-        }
+        ExamStatus stored, LocalDateTime startAt, LocalDateTime endAt, LocalDateTime now) {
+        if (stored == null) return ExamStatus.DRAFT;
+        if (!AUTO_MANAGED.contains(stored)) return stored;
         LocalDateTime at = now != null ? now : LocalDateTime.now();
-        if (endAt != null && at.isAfter(endAt)) {
-            return ExamStatus.CLOSED;
-        }
-        if (startAt != null && at.isBefore(startAt)) {
-            return ExamStatus.UPCOMING;
-        }
-        return ExamStatus.ONGOING;
+        if (endAt != null && at.isAfter(endAt)) return ExamStatus.CLOSED;
+        if (stored == ExamStatus.ONGOING) return ExamStatus.ONGOING;   // đã mở thì không quay lại UPCOMING
+        if (startAt != null && at.isBefore(startAt)) return ExamStatus.UPCOMING;
+        return ExamStatus.ONGOING;                                      // UPCOMING đã đến giờ mở
     }
 
     /**
@@ -99,7 +77,7 @@ public final class ExamStatusLifecycle {
     }
 
     public static boolean isTerminal(ExamStatus status) {
-        return status == ExamStatus.CLOSED || status == ExamStatus.COMPLETED;
+        return status == ExamStatus.CLOSED;
     }
 
     public static boolean isOpenForTaking(ExamStatus status) {
@@ -107,12 +85,11 @@ public final class ExamStatusLifecycle {
     }
 
     private static Set<ExamStatus> allowedManualTargets(ExamStatus from) {
-        return switch (from) {
-            case DRAFT -> EnumSet.of(ExamStatus.UPCOMING, ExamStatus.ONGOING, ExamStatus.CLOSED);
-            case UPCOMING -> EnumSet.of(ExamStatus.DRAFT, ExamStatus.ONGOING, ExamStatus.CLOSED);
-            case ONGOING -> EnumSet.of(ExamStatus.UPCOMING, ExamStatus.CLOSED, ExamStatus.COMPLETED);
-            case CLOSED -> EnumSet.of(ExamStatus.UPCOMING, ExamStatus.ONGOING, ExamStatus.COMPLETED);
-            case COMPLETED -> EnumSet.of(ExamStatus.CLOSED);
-        };
+    return switch (from) {
+        case DRAFT    -> EnumSet.of(ExamStatus.UPCOMING, ExamStatus.ONGOING);
+        case UPCOMING -> EnumSet.of(ExamStatus.CLOSED);
+        case ONGOING  -> EnumSet.of(ExamStatus.CLOSED);
+        case CLOSED   -> EnumSet.noneOf(ExamStatus.class);
+    };
     }
 }

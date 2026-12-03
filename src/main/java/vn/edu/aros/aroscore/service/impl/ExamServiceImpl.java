@@ -1060,7 +1060,7 @@ public class ExamServiceImpl implements ExamService {
                     : null;
             if (exam.getExamMode() == ExamMode.ONLINE
                     && exam.getOnlineSettings() != null
-                    && (requestedStatus == ExamStatus.CLOSED || requestedStatus == ExamStatus.COMPLETED)) {
+                    && (requestedStatus == ExamStatus.CLOSED)) {
                 ExamStatusLifecycle.assertManualTransition(
                         ExamSettingsSupport.storedOnlineStatus(exam), requestedStatus);
                 assertCanPublish(exam, requestedStatus);
@@ -1110,7 +1110,7 @@ public class ExamServiceImpl implements ExamService {
             }
             LocalDateTime startAt = ExamSettingsSupport.startAt(exam);
             LocalDateTime endAt = ExamSettingsSupport.endAt(exam);
-            if (startAt != null && endAt != null && endAt.isBefore(startAt)) {
+            if (startAt != null && endAt != null && !endAt.isAfter(startAt)) {
                 throw new RuntimeException("Thời gian kết thúc phải sau thời gian bắt đầu!");
             }
             // Áp lịch ngay: UPCOMING→ONGOING / hết endAt→CLOSED

@@ -7,6 +7,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
 import vn.edu.aros.aroscore.dto.request.AnswerOptionRequest;
 import vn.edu.aros.aroscore.dto.request.QuestionRequest;
 import vn.edu.aros.aroscore.dto.response.QuestionResponse;
@@ -49,14 +52,17 @@ public class QuestionServiceImpl implements QuestionService {
         Topic topic = resolveTopic(request.getTopicId(), subject, email);
 
         // ==== VALIDATE LOGIC LOẠI CÂU HỎI ====
-        int totalOptions = request.getOptions() != null ? request.getOptions().size() : 0;
-        long correctCount = request.getOptions().stream()
-                .filter(AnswerOptionRequest::getIsCorrect)
+        List<AnswerOptionRequest> options = request.getOptions() == null
+                ? List.of()
+                : request.getOptions();
+        int totalOptions = options.size();
+        long correctCount = options.stream()
+                .filter(opt -> Boolean.TRUE.equals(opt.getIsCorrect()))
                 .count();
 
         // 1. Validate số lượng đáp án
         if (totalOptions < 2) {
-            throw new RuntimeException("Câu hỏi phải có ít nhất 2 đáp án!");
+            throw new RuntimeException("Có ít nhất 2 đáp án");
         }
         if (totalOptions > 6) {
             throw new RuntimeException("Câu hỏi chỉ được phép tối đa 6 đáp án (A-F)!");
@@ -77,13 +83,6 @@ public class QuestionServiceImpl implements QuestionService {
             if (correctCount < 2) {
                 throw new RuntimeException(
                     "Câu hỏi MULTIPLE_CHOICE phải có ít nhất 2 đáp án đúng!"
-                );
-            }
-            // ⚠️ QUY TẮC MỚI: Không được TẤT CẢ đều đúng
-            if (correctCount >= totalOptions) {
-                throw new RuntimeException(
-                    "Câu hỏi MULTIPLE_CHOICE không được có TẤT CẢ đáp án đều đúng! " +
-                    "Số đáp án đúng (" + correctCount + ") phải nhỏ hơn tổng số đáp án (" + totalOptions + ")"
                 );
             }
         }
@@ -147,14 +146,17 @@ public class QuestionServiceImpl implements QuestionService {
         question.setTopic(resolveTopic(request.getTopicId(), subject, email));
 
         // 3. Validate logic loại câu hỏi
-        int totalOptions = request.getOptions() != null ? request.getOptions().size() : 0;
-        long correctCount = request.getOptions().stream()
-                .filter(AnswerOptionRequest::getIsCorrect)
+        List<AnswerOptionRequest> options = request.getOptions() == null
+                ? List.of()
+                : request.getOptions();
+        int totalOptions = options.size();
+        long correctCount = options.stream()
+                .filter(opt -> Boolean.TRUE.equals(opt.getIsCorrect()))
                 .count();
 
         // Validate số lượng đáp án
         if (totalOptions < 2) {
-            throw new RuntimeException("Câu hỏi phải có ít nhất 2 đáp án!");
+            throw new RuntimeException("Có ít nhất 2 đáp án");
         }
         if (totalOptions > 6) {
             throw new RuntimeException("Câu hỏi chỉ được phép tối đa 6 đáp án (A-F)!");
@@ -172,12 +174,6 @@ public class QuestionServiceImpl implements QuestionService {
         if (request.getType() == QuestionType.MULTIPLE_CHOICE) {
             if (correctCount < 2) {
                 throw new RuntimeException("Câu hỏi MULTIPLE_CHOICE phải có ít nhất 2 đáp án đúng!");
-            }
-            if (correctCount >= totalOptions) {
-                throw new RuntimeException(
-                    "Câu hỏi MULTIPLE_CHOICE không được có TẤT CẢ đáp án đều đúng! " +
-                    "Số đáp án đúng (" + correctCount + ") phải nhỏ hơn tổng số đáp án (" + totalOptions + ")"
-                );
             }
         }
 

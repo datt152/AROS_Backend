@@ -84,7 +84,10 @@ public class OmrEngineClient {
             }
         }
 
-        return new OmrScanResult(false, null, lastError != null ? lastError.getMessage() : "OMR timeout");
+        String friendlyMsg = "Dịch vụ nhận dạng OMR hiện không phản hồi, vui lòng thử lại sau!";
+        log.error("OMR Engine không phản hồi sau {} lần thử: {}", maxAttempts,
+                lastError != null ? lastError.getMessage() : "timeout");
+        return new OmrScanResult(false, null, friendlyMsg);
     }
 
     public static String requireValidOmrId(String id, String fieldName) {

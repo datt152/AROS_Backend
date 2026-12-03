@@ -303,7 +303,7 @@ public class TeacherDashboardServiceImpl implements TeacherDashboardService {
         if (examDate.isEqual(today)) {
             return ExamStatus.ONGOING;
         }
-        return ExamStatus.COMPLETED;
+        return ExamStatus.CLOSED;
     }
 
     private static String resolvePhase(

@@ -154,7 +154,7 @@ public class OmrSheetServiceImpl implements OmrSheetService {
             if (!scanResult.success() || scanResult.response() == null) {
                 sheet.setStatus(OmrSheetStatus.FAILED);
                 omrFileRepository.save(sheet);
-                throw new RuntimeException("OMR Engine lỗi: " + scanResult.errorMessage());
+                throw new RuntimeException(scanResult.errorMessage());
             }
             return applyScanResult(sheet, scanResult.response());
         } catch (OmrEngineException e) {
@@ -173,6 +173,11 @@ public class OmrSheetServiceImpl implements OmrSheetService {
                 sheet.setOmrRaw(e.getMessage());
             }
             omrFileRepository.save(sheet);
+            if ("OMR_RET_SBD_UNREADABLE".equals(e.getErrorCode())) {
+        Object sbd = e.getDetails() != null ? e.getDetails().get("sbd_result") : null;
+        throw new IllegalArgumentException(
+                "Mã sinh viên trên phiếu không hợp lệ");
+    }
             throw e;
         }
     }
@@ -227,8 +232,23 @@ public class OmrSheetServiceImpl implements OmrSheetService {
                 }
             }
         }
+
         if (request.getAnswers() != null) {
-            mergedAnswers.putAll(request.getAnswers());
+            for (Map.Entry<Integer, String> entry : request.getAnswers().entrySet()) {
+                Integer question = entry.getKey();
+                String newChoice = entry.getValue();
+                String oldChoice = mergedAnswers.get(question);
+
+                boolean changed = oldChoice == null
+                        || newChoice == null
+                        || !oldChoice.trim().equalsIgnoreCase(newChoice.trim());
+                if (changed) {
+                    // Overlay/bubble cũ mô tả ô SV đã tô lúc quét, không còn đúng với đáp án GV vừa chọn
+                    preservedOverlays.remove(question);
+                    preservedBubbles.remove(question);
+                }
+                mergedAnswers.put(question, newChoice);
+            }
         }
 
         OmrGradingService.GradingOutcome outcome = omrGradingService.regradeManual(
@@ -271,10 +291,10 @@ public class OmrSheetServiceImpl implements OmrSheetService {
             failSheet(sheet, "Không đọc được mã sinh viên trên phiếu!");
         }
         if (scan.getSummary() != null && Boolean.FALSE.equals(scan.getSummary().getStudentIdValid())) {
-            failSheet(sheet, "Mã sinh viên trên phiếu không hợp lệ: " + detectedStudentId);
+            failSheet(sheet, "Mã sinh viên trên phiếu không hợp lệ");
         }
         if (scan.getStudentId() != null && Boolean.FALSE.equals(scan.getStudentId().getValid())) {
-            failSheet(sheet, "Mã sinh viên trên phiếu không hợp lệ: " + detectedStudentId);
+            failSheet(sheet, "Mã sinh viên trên phiếu không hợp lệ");
         }
 
         User student = resolveStudentForSheet(sheet, detectedStudentId);
@@ -301,10 +321,10 @@ public class OmrSheetServiceImpl implements OmrSheetService {
             failSheet(sheet, "Không đọc được mã đề trên phiếu!");
         }
         if (scan.getSummary() != null && Boolean.FALSE.equals(scan.getSummary().getExamCodeValid())) {
-            failSheet(sheet, "Mã đề trên phiếu không hợp lệ: " + detectedExamCode);
+            failSheet(sheet, "Mã đề trên phiếu không hợp lệ");
         }
         if (scan.getExamCode() != null && Boolean.FALSE.equals(scan.getExamCode().getValid())) {
-            failSheet(sheet, "Mã đề trên phiếu không hợp lệ: " + detectedExamCode);
+            failSheet(sheet, "Mã đề trên phiếu không hợp lệ");
         }
         if (!examVersionRepository.existsByExamIdAndVersionCode(sheet.getExam().getId(), detectedExamCode)) {
             failSheet(sheet,

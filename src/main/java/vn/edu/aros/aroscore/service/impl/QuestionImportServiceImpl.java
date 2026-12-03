@@ -153,7 +153,7 @@ public class QuestionImportServiceImpl implements QuestionImportService {
         }
 
         if (nonEmptyAnswers.size() < 2) {
-            throw new IllegalArgumentException("Phải có ít nhất 2 đáp án");
+            throw new IllegalArgumentException("Có ít nhất 2 đáp án");
         }
 
         // Build Question
@@ -231,7 +231,7 @@ public class QuestionImportServiceImpl implements QuestionImportService {
         long correctCount = question.getCorrectAnswerCount();
 
         if (totalOptions < 2) {
-            throw new IllegalArgumentException("Câu hỏi phải có ít nhất 2 đáp án");
+            throw new IllegalArgumentException("Có ít nhất 2 đáp án");
         }
 
         if (totalOptions > 6) {
@@ -248,12 +248,6 @@ public class QuestionImportServiceImpl implements QuestionImportService {
             if (correctCount < 2) {
                 throw new IllegalArgumentException(
                     "Câu MULTIPLE_CHOICE phải có ít nhất 2 đáp án đúng"
-                );
-            }
-            if (correctCount >= totalOptions) {
-                throw new IllegalArgumentException(
-                    "Câu MULTIPLE_CHOICE không được có TẤT CẢ đáp án đều đúng. " +
-                    "Số đáp án đúng (" + correctCount + ") phải < tổng số đáp án (" + totalOptions + ")"
                 );
             }
         }
